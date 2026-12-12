@@ -1,4 +1,48 @@
 import Mailgen from "mailgen";
+import nodemailer from "nodemailer";
+import { ApiError } from "../utils/api-error.js"
+
+const sendEmail = async (options) => {
+  // 1. Mail generator
+  const mailGenerator = new Mailgen({
+    theme: "default",
+    product: {
+      name: "Project Camp Backend",
+      link: "https://projectcampbackend.com"
+    }
+  })
+
+  // 2. Generate email content
+  const emailText = mailGenerator.generatePlaintext(options.mailgenContent);
+  const emailHtml = mailGenerator.generate(options.mailgenContent);
+
+  // 3. Transporter
+  const transporter = nodemailer.createTransport({
+    host: process.env.MAILTRAP_SMTP_HOST,
+    port: Number(process.env.MAILTRAP_SMTP_PORT),
+    auth: {
+      user: process.env.MAILTRAP_SMTP_USER,
+      pass: process.env.MAILTRAP_SMTP_PASS
+    }
+  })
+
+  // 4. Mail options
+  const mail = {
+    from: process.env.MAIL_FROM || "info@projectcampbackend.com",
+    to: options.email,
+    subject: options.subject,
+    text: emailText,
+    html: emailHtml,
+  }
+
+  // 5. Send
+  try {
+    await transporter.sendMail(mail)
+  } catch (error) {
+    console.error(`Email Verification failed. Check your MAILTRAP credentials in .env. Error: ${error}`);
+    throw new ApiError(500, "Failed to Send Email.")
+  }
+}
 
 const emailVerificationMailgenContent = (username, verificationUrl) => {
   return {
@@ -18,7 +62,6 @@ const emailVerificationMailgenContent = (username, verificationUrl) => {
   }
 }
 
-
 const forgotPasswordMailgenContent = (username, passwordResetUrl) => {
   return {
     body: {
@@ -37,4 +80,4 @@ const forgotPasswordMailgenContent = (username, passwordResetUrl) => {
   }
 }
 
-export { emailVerificationMailgenContent, forgotPasswordMailgenContent }
+export { emailVerificationMailgenContent, forgotPasswordMailgenContent, sendEmail }
