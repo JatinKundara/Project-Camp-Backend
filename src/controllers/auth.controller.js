@@ -4,6 +4,21 @@ import { ApiError } from "../utils/api-error.js";
 import { asyncHandler } from "../utils/async-handler.js";
 import { sendEmail, emailVerificationMailgenContent } from "../utils/mail.js";
 
+const generateAccessAndRefreshToken = async (userId) => {
+  try {
+    const user = await User.findById(userId);
+    const accessToken = user.generateAccessToken();
+    const refreshToken = user.generateRefreshToken();
+
+    user.refreshToken = refreshToken;
+    await user.save({ validateBeforeSave: false });
+
+    return { accessToken, refreshToken }
+  } catch (error) {
+    console.error(error);
+    throw new ApiError(500, "Something went wrong while generating tokens");
+  }
+}
 
 const registerUser = asyncHandler(async (req, res) => {
   const { username, email, password } = req.body;
@@ -28,7 +43,7 @@ const registerUser = asyncHandler(async (req, res) => {
     subject: "Verify your email",
     mailgenContent: emailVerificationMailgenContent(
       user.username,
-      `${baseUrl}/api/v1/auth/verify-email/${unHashedToken}`        
+      `${baseUrl}/api/v1/auth/verify-email/${unHashedToken}`
     ),
   });
 
@@ -44,5 +59,43 @@ const registerUser = asyncHandler(async (req, res) => {
     .json(new ApiResponse(201, { user: createdUser }, "User registered successfully."));
 })
 
+const loginUser = asyncHandler(async (req, res) => {
+  const { email, username, password } = req.body;
 
-export { registerUser };
+  if (!email && !username) {
+    throw new ApiError(400, "Username or email is required");
+  }
+
+  const user = await User.findOne(email ? { email } : { username });
+
+  if (!user) {
+    throw new ApiError(401, "Invalid credentials");
+  }
+
+  const isPasswordValid = await user.isPasswordCorrect(password);
+  if (!isPasswordValid) {
+    throw new ApiError(401, "Invalid credentials");
+  }
+
+  const { accessToken, refreshToken } = await generateAccessAndRefreshToken(user._id);
+
+  const loggedInUser = await User.findById(user._id)
+    .select("-password -refreshToken -emailVerificationToken -emailVerificationExpiry")
+
+  const options = {
+    httpOnly: true,
+    secure: true,
+  };
+
+  return res
+    .status(200)
+    .cookie("accessToken", accessToken, options)
+    .cookie("refreshToken", refreshToken, options)
+    .json(new ApiResponse(200, { user: loggedInUser }, "User logged in successfully"));
+});
+
+
+export {
+  registerUser,
+  loginUser
+};
