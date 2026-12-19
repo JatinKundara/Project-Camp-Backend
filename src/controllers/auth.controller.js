@@ -318,7 +318,6 @@ const changeCurrentPassword = asyncHandler(async (req, res) => {
     .json(new ApiResponse(200, {}, "Password changed successfully."))
 })
 
-
 export {
   registerUser,
   loginUser,
