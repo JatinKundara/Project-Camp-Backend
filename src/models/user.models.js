@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt";
-import { jwt } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 import crypto from "crypto";
 
 const userSchema = new Schema(
@@ -68,9 +68,9 @@ userSchema.pre("save", async function () {
 })
 
 userSchema.methods.isPasswordCorrect = async function (password) {
+  if (!password || !this.password) return false;
   return await bcrypt.compare(password, this.password);
-}
-
+};
 
 userSchema.methods.generateAccessToken = function () {
   return jwt.sign(

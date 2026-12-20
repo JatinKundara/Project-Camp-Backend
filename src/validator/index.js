@@ -6,7 +6,7 @@ const registerUserValidator = () => {
       .trim()
       .notEmpty()
       .withMessage("Username is Required")
-      .toLowercase()
+      .toLowerCase()
       .withMessage("Username must be in lowercase")
       .isLength({ min: 3 })
       .withMessage("Username must be at least 3 characterss"),

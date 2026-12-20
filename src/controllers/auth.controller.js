@@ -68,7 +68,7 @@ const loginUser = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Username or email is required");
   }
 
-  const user = await User.findOne(email ? { email } : { username });
+  const user = await User.findOne(email ? { email } : { username }).select("+password");
 
   if (!user) {
     throw new ApiError(401, "Invalid credentials");
@@ -94,7 +94,7 @@ const loginUser = asyncHandler(async (req, res) => {
     .cookie("accessToken", accessToken, options)
     .cookie("refreshToken", refreshToken, options)
     .json(new ApiResponse(200, { user: loggedInUser }, "User logged in successfully"));
-});
+}); 
 
 const getCurrentUser = asyncHandler(async (req, res) => {
   return res
